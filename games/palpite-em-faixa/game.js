@@ -201,6 +201,8 @@ function desconectar(texto = "") {
   canal = estado = null;
   if (anterior) client.removeChannel(anterior);
   ocupado = false;
+  $("linkConvite").hidden = true;
+  $("regrasPartida").open = false;
   mensagem(texto);
   renderizar();
 }
@@ -215,7 +217,13 @@ function renderizar() {
   }
   const { codigo, fase, rodada, pergunta, jogadores, enviaram, resultado } = estado;
   $("sala").textContent = codigo;
+  $("partida").dataset.fase = fase;
+  $("faseCurta").textContent = fase === "lobby" ? "Sala de espera" : fase === "fim" ? "Fim de jogo" : `Rodada ${rodada}/${totalRodadas}`;
+  $("convite").hidden = fase !== "lobby";
+  $("codigoGrande").textContent = codigo;
+  $("tituloPlacar").textContent = fase === "lobby" ? `Jogadores (${jogadores.length})` : "Placar";
   $("fase").textContent = fase === "lobby" ? "Sala de espera" : fase === "fim" ? "Placar final" : `Rodada ${rodada} de ${totalRodadas}`;
+  $("fase").hidden = fase === "lobby";
   $("pergunta").textContent = ["palpite", "desafio", "resultado"].includes(fase) ? pergunta : "";
   $("faixa").hidden = fase !== "palpite" || enviaram.includes(jogadorId);
   $("desafio").hidden = fase !== "desafio" || estado.decidiram.includes(jogadorId);
@@ -233,7 +241,7 @@ function renderizar() {
     rodadaNaTela = rodada;
     $("faixa").reset();
   }
-  $("progresso").textContent = fase === "lobby" ? `${jogadores.length} de 8 jogadores`
+  $("progresso").textContent = fase === "lobby" ? (jogadores.length < 2 ? "Aguardando mais jogadores para começar." : `${jogadores.length} de 8 jogadores · ${totalRodadas} rodadas`)
     : fase === "palpite" ? `${enviaram.length}/${jogadores.length} palpites enviados`
     : fase === "desafio" ? `${estado.decidiram.length}/${jogadores.length} decidiram. Conteste uma faixa ou passe.`
     : fase === "resultado" ? `Resposta: ${resultado.resposta}. ${resultado.vencedores.length ? "Faixas vencedoras marcadas no placar." : "Nenhuma faixa acertou."}`
@@ -244,6 +252,15 @@ function renderizar() {
     const faixa = fase === "resultado" ? resultado.faixas[id] : null;
     const venceu = fase === "resultado" && resultado.vencedores.includes(id);
     const bonus = fase === "resultado" ? resultado.pontosDesafio[id] : 0;
+    if (fase === "lobby") {
+      const avatar = document.createElement("span");
+      avatar.className = "av";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = nome.slice(0, 1).toUpperCase();
+      item.className = "player";
+      item.append(avatar, `${nome}${id === jogadorId ? " (você)" : ""}${id === estado.host ? " · anfitrião" : ""}`);
+      return item;
+    }
     item.textContent = `${nome}${id === jogadorId ? " (você)" : ""} · ${pontos} pt${faixa ? ` · ${faixa.minimo}–${faixa.maximo}` : ""}${venceu ? " · +1 pela faixa" : ""}${bonus ? ` · +${bonus} por contestação` : ""}`;
     return item;
   }));
@@ -255,6 +272,27 @@ function renderizar() {
 }
 
 $("criar").onclick = () => conectar(true);
+const codigoConvite = new URLSearchParams(location.search).get("sala")?.toUpperCase();
+if (/^[A-Z2-9]{6}$/.test(codigoConvite || "")) $("codigo").value = codigoConvite;
+
+const regrasDaSala = $("regras").cloneNode(true);
+regrasDaSala.removeAttribute("id");
+regrasDaSala.className = "rules";
+$("regrasPartida").append(regrasDaSala);
+
+$("convidar").onclick = async () => {
+  if (!estado) return;
+  const url = new URL("/games/palpite-em-faixa/", location.origin);
+  url.searchParams.set("sala", estado.codigo);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    mensagem("Link da sala copiado.");
+  } catch {
+    $("linkConvite").hidden = false;
+    $("urlConvite").value = url.href;
+    $("urlConvite").select();
+  }
+};
 $("entrada").onsubmit = (evento) => { evento.preventDefault(); conectar(false); };
 $("avancar").onclick = avancar;
 $("sair").onclick = async () => {

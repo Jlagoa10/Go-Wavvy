@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Palpite em Faixa | Go Wavvy</title>
+  <title>Nem a Parto | Go Wavvy</title>
   <link rel="stylesheet" href="/game-theme.css">
   <link rel="stylesheet" href="/components.css">
-  <link rel="stylesheet" href="/games/palpite-em-faixa/style.css?v=2">
+  <link rel="stylesheet" href="/games/palpite-em-faixa/style.css?v=3">
   <script src="/icons.js" defer></script>
   <script src="/components.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
   <script src="/games/palpite-em-faixa/config.js" defer></script>
-  <script src="/games/palpite-em-faixa/game.js?v=2" defer></script>
+  <script src="/games/palpite-em-faixa/game.js?v=3" defer></script>
 </head>
 <body>
   <a class="wavvy-brand" href="/" target="_top"><img src="/logo.png" alt="">go wavvy <b aria-hidden="true">✦</b></a>
@@ -20,13 +20,13 @@
       <header class="block">
         <p class="game-ribbon">Go Wavvy / Desafio de palpites</p>
         <p class="label">Jogo de palpites</p>
-        <h1>Palpite <em>em Faixa</em></h1>
+        <h1>Nem a <em>Parto</em></h1>
         <p class="muted">Até onde vai sua confiança no palpite?</p>
         <p class="faixa-meta"><span><i data-icon="users"></i> 2 a 8 jogadores</span><span><i data-icon="clock"></i> 5 rodadas</span></p>
       </header>
       <div class="rules">
         <h2>Como jogar</h2>
-        <ol>
+        <ol id="regras">
           <li>Escolha um mínimo e um máximo para a resposta.</li>
           <li>Quando as faixas forem abertas, conteste uma faixa rival ou passe. Se ela estiver errada, você ganha um ponto. Se estiver certa, o ponto vai para quem enviou a faixa.</li>
           <li>A faixa mais estreita que inclui a resposta vale um ponto.</li>
@@ -58,10 +58,26 @@
         </div>
       </form>
     </section>
-    <section id="partida" class="rules" hidden>
-      <div class="barra">
-        <strong>Sala <span id="sala" class="pill code"></span></strong>
-        <button id="sair" class="btn ghost" type="button">Sair</button>
+    <section id="partida" hidden>
+      <header class="hdr">
+        <div class="faixa-sala-info">
+          <span id="sala" class="pill code" aria-label="Código da sala"></span>
+          <span id="faseCurta" class="pill"></span>
+        </div>
+        <div class="faixa-sala-acoes">
+          <details id="regrasPartida">
+            <summary class="btn ghost">Regras</summary>
+          </details>
+          <button id="sair" class="btn ghost" type="button">Sair</button>
+        </div>
+      </header>
+      <div id="convite" class="faixa-convite" hidden>
+        <p class="label">Código da sala</p>
+        <strong id="codigoGrande" class="roomcode"></strong>
+        <button id="convidar" class="btn ghost" type="button">Chamar a galera</button>
+        <label id="linkConvite" hidden>Link para compartilhar
+          <input id="urlConvite" class="input" readonly type="url">
+        </label>
       </div>
       <h2 id="fase"></h2>
       <p id="pergunta" class="qcard"></p>
@@ -81,7 +97,10 @@
         <button id="passar" class="btn ghost" type="button">Passar</button>
       </form>
       <p id="progresso" class="muted" aria-live="polite"></p>
-      <ul id="placar" aria-label="Placar"></ul>
+      <div class="faixa-jogadores">
+        <h3 id="tituloPlacar" class="label">Jogadores</h3>
+        <ul id="placar" aria-labelledby="tituloPlacar"></ul>
+      </div>
       <button id="avancar" class="btn go" type="button" hidden></button>
     </section>
     <p id="status" class="sent" role="status" hidden></p>
