@@ -82,7 +82,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height
 .sheet { width: 100%; max-width: 480px; max-height: 90%; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 
 /* lobby */
-.roomcode { font-family: var(--display); font-size: 64px; letter-spacing: .14em; color: var(--go); line-height: 1; text-align: center; }
+#lobbyCode { font-family: var(--display); font-size: clamp(26px, 9vw, 52px); letter-spacing: .08em; color: var(--go); line-height: 1; text-align: center; }
 .players { display: flex; flex-wrap: wrap; gap: 8px; }
 .player { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 6px; font-weight: 700; max-width: 100%; }
 .player .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -219,7 +219,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height
     <div class="field">
       <label class="label" for="codigo">Entrar numa sala</label>
       <div class="join-row">
-        <input class="input code" id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+        <input class="input code" id="codigo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDEFGH">
         <button class="btn go auto" id="entrar" type="button">Entrar</button>
       </div>
     </div>
@@ -232,7 +232,7 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height
   <section class="screen" id="s-lobby" hidden>
     <div class="block" style="align-items:center; text-align:center">
       <span class="label">Código da sala</span>
-      <div class="roomcode" id="lobbyCode">ABCD</div>
+      <div class="roomcode" id="lobbyCode"></div>
       <button class="btn ghost small auto" id="share" type="button">Chamar a galera</button>
     </div>
     <div class="block">
@@ -508,9 +508,20 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = fals
 
 /* ---------- state ---------- */
 const CFG = window.MOSCA_CFG || {};
-const sb = CFG.url && window.supabase ? window.supabase.createClient(CFG.url, CFG.key) : null;
 let me = store.get("mosca_me", null);
-if (!me || !me.id) { me = { id: uuid(), nome: "" }; store.set("mosca_me", me); }
+if (!me || !me.id) me = { id: uuid(), nome: "" };
+if (!me.chave) { me.chave = uuid(); store.set("mosca_me", me); }
+const codigoValido = /^[A-Z]{8}$/;
+let salaAcesso = "";
+const sb = CFG.url && window.supabase ? window.supabase.createClient(CFG.url, CFG.key, {
+  global: { fetch(input, init) {
+    const headers = new Headers(init?.headers);
+    headers.set("x-mosca-sala", salaAcesso);
+    headers.set("x-mosca-jogador", me.id);
+    headers.set("x-mosca-chave", me.chave);
+    return fetch(input, { ...init, headers });
+  } }
+}) : null;
 const S = { code: null, sala: null, jogadores: [], palpites: [], ch: null };
 let entry = "", editing = false, lastRodada = null, revealed = null, confettiDone = null;
 
@@ -593,7 +604,7 @@ async function refresh() {
   finally { refreshing = false; if (again) { again = false; queueRefresh(); } }
 }
 async function registrar(code) {
-  await sb.from("mosca_jogadores").upsert({ sala: code, id: me.id, nome: me.nome, ativo: true }, { onConflict: "sala,id" });
+  return sb.from("mosca_jogadores").upsert({ sala: code, id: me.id, nome: me.nome, ativo: true }, { onConflict: "sala,id" });
 }
 /* Writes go out one at a time, each built on the latest local state, so quick taps never undo each other.
    Settings apply locally right away; phase changes wait for the server to accept them. */
@@ -616,9 +627,6 @@ function setEstado(patch, expect) {
 function assinar(code) {
   if (S.ch) sb.removeChannel(S.ch);
   S.ch = sb.channel("mosca-" + code, { config: { broadcast: { self: false } } })
-    .on("postgres_changes", { event: "*", schema: "public", table: "mosca_salas", filter: `codigo=eq.${code}` }, () => queueRefresh())
-    .on("postgres_changes", { event: "*", schema: "public", table: "mosca_jogadores", filter: `sala=eq.${code}` }, () => queueRefresh())
-    .on("postgres_changes", { event: "*", schema: "public", table: "mosca_palpites", filter: `sala=eq.${code}` }, () => queueRefresh())
     .on("broadcast", { event: "reacao" }, ({ payload }) => { if (payload && EMOJIS.includes(payload.e)) floatEmoji(payload.e); })
     .subscribe();
 }
@@ -626,7 +634,7 @@ setInterval(() => { if (S.code && document.visibilityState === "visible") queueR
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") queueRefresh(0); });
 
 /* ---------- home ---------- */
-function codigoNovo() { const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; return Array.from({ length: 4 }, () => L[rand(L.length)]).join(""); }
+function codigoNovo() { const L = "ABCDEFGHJKLMNPQRSTUVWXYZ"; return Array.from({ length: 8 }, () => L[rand(L.length)]).join(""); }
 function lerNome() {
   const n = $("nome").value.trim();
   if (!n) { $("homeErr").textContent = "Escreva seu nome antes."; $("homeErr").hidden = false; $("nome").focus(); return null; }
@@ -641,8 +649,10 @@ $("criar").onclick = async () => {
   try {
     for (let i = 0; i < 6; i++) {
       const code = codigoNovo();
+      salaAcesso = code;
       const { error } = await sb.from("mosca_salas").insert({ codigo: code, estado: { host: me.id, fase: "lobby", n: 0, base: 0, rodada: 0, total: 10, nivel: "escalada", tempo: 60, vistas: [] } });
       if (!error) return await entrarNa(code);
+      if (error.code !== "23505") return erroHome("O servidor não conseguiu criar a sala. Tente novamente em instantes.");
     }
     erroHome("Não consegui criar a sala. Tente de novo.");
   } finally { $("criar").disabled = false; }
@@ -651,17 +661,20 @@ $("entrar").onclick = async () => {
   if (!sb) return erroHome("O jogo está sem conexão com o servidor.");
   if (!lerNome()) return;
   const code = $("codigo").value.trim().toUpperCase();
-  if (!/^[A-Z]{4}$/.test(code)) return erroHome("O código tem 4 letras.");
+  if (!codigoValido.test(code)) return erroHome("O código tem 8 letras.");
   $("entrar").disabled = true;
   try {
-    const { data } = await sb.from("mosca_salas").select("codigo").eq("codigo", code).maybeSingle();
+    salaAcesso = code;
+    const { data, error } = await sb.from("mosca_salas").select("codigo").eq("codigo", code).maybeSingle();
+    if (error) return erroHome("Não foi possível consultar a sala. Verifique sua conexão.");
     if (!data) return erroHome("Não achei a sala " + code + ". Confira o código.");
     await entrarNa(code);
   } finally { $("entrar").disabled = false; }
 };
 $("codigo").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
 async function entrarNa(code) {
-  await registrar(code);
+  const { error } = await registrar(code);
+  if (error) return erroHome("Não foi possível entrar na sala. Tente novamente.");
   S.code = code; store.set("mosca_sala", code);
   history.replaceState(null, "", "?sala=" + code);
   assinar(code);
@@ -976,12 +989,12 @@ $("rulesSheet").onclick = e => { if (e.target.id === "rulesSheet") $("rulesSheet
 /* ---------- boot ---------- */
 $("nome").value = me.nome || "";
 const fromUrl = (new URLSearchParams(location.search).get("sala") || "").toUpperCase();
-if (/^[A-Z]{4}$/.test(fromUrl)) $("codigo").value = fromUrl;
+if (codigoValido.test(fromUrl)) $("codigo").value = fromUrl;
 if (!sb) erroHome("O jogo está sem conexão com o servidor.");
 else {
   const salva = store.get("mosca_sala", null);
-  const alvo = /^[A-Z]{4}$/.test(fromUrl) ? fromUrl : salva;
-  if (alvo && me.nome && (alvo === salva)) { S.code = alvo; assinar(alvo); refresh(); }
+  const alvo = codigoValido.test(fromUrl) ? fromUrl : salva;
+  if (codigoValido.test(alvo || "") && me.nome && (alvo === salva)) { salaAcesso = S.code = alvo; assinar(alvo); refresh(); }
 }
 render();
 </script>
