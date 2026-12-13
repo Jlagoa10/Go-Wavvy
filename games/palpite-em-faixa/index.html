@@ -4,21 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Palpite em Faixa | Go Wavvy</title>
-  <link rel="stylesheet" href="../../game-theme.css">
-  <link rel="stylesheet" href="../../components.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="../../icons.js" defer></script>
-  <script src="../../components.js" defer></script>
+  <link rel="stylesheet" href="/game-theme.css">
+  <link rel="stylesheet" href="/components.css">
+  <link rel="stylesheet" href="/games/palpite-em-faixa/style.css">
+  <script src="/icons.js" defer></script>
+  <script src="/components.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
-  <script src="config.js" defer></script>
-  <script src="game.js" defer></script>
+  <script src="/games/palpite-em-faixa/config.js" defer></script>
+  <script src="/games/palpite-em-faixa/game.js" defer></script>
 </head>
 <body>
-  <a class="wavvy-brand" href="../../" target="_top"><img src="../../logo.png" alt="">Go Wavvy</a>
+  <a class="wavvy-brand" href="/" target="_top"><img src="/logo.png" alt="">go wavvy <b aria-hidden="true">✦</b></a>
   <main class="app faixa">
     <section id="inicio" class="wavvy-home">
       <header class="block">
         <p class="game-ribbon">Go Wavvy / Desafio de palpites</p>
+        <p class="label">Jogo de palpites</p>
         <h1>Palpite <em>em Faixa</em></h1>
         <p class="muted">Até onde vai sua confiança no palpite?</p>
         <p class="faixa-meta"><span><i data-icon="users"></i> 2 a 8 jogadores</span><span><i data-icon="clock"></i> 5 rodadas</span></p>
@@ -32,18 +33,28 @@
         </ol>
       </div>
       <form id="entrada" class="wavvy-join">
-        <div class="join-title"><span>PRONTO PARA JOGAR?</span><h2>Entre na roda</h2></div>
+        <div class="join-title">
+          <span>PRONTO PARA JOGAR?</span>
+          <h2>Seu lugar na roda.</h2>
+          <p>Entre com um código ou crie uma sala para os amigos.</p>
+        </div>
         <div class="field">
-          <label for="nome">Seu nome</label>
+          <label class="label" for="nome">Seu nome</label>
           <input id="nome" class="input" placeholder="Como te chamam?" maxlength="24" autocomplete="nickname" required>
         </div>
-        <button id="criar" class="btn go" type="button"><span data-icon="users"></span> Criar sala</button>
-        <div class="or">ou entre com um código</div>
         <div class="field">
-          <label for="codigo">Código da sala</label>
-          <input id="codigo" class="input" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" required>
+          <label class="label" for="codigo">Entrar numa sala</label>
+          <div class="faixa-entrar">
+            <input id="codigo" class="input" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" required>
+            <button class="btn go" type="submit">Entrar</button>
+          </div>
         </div>
-        <button class="btn ghost" type="submit">Entrar na sala <span data-icon="arrow-up-right"></span></button>
+        <div class="or">ou</div>
+        <button id="criar" class="btn ghost" type="button">Criar sala nova</button>
+        <div class="home-points">
+          <span><i data-icon="smartphone"></i> Cada um no seu celular</span>
+          <span><i data-icon="sparkles"></i> Sem cadastro</span>
+        </div>
       </form>
     </section>
     <section id="partida" class="rules" hidden>

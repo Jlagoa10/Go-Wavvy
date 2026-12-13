@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  --accent: #efff86;
+  --accent: #ffdf73;
   --fg: #f8f3ff;
   --muted: #cec3df;
   --line: #79648e;
@@ -27,10 +27,14 @@ body { margin: 0; color: var(--fg); }
 .faixa .join-title h2 { margin-top: 8px; }
 .faixa .field { display: grid; }
 .faixa label { color: var(--fg); font-weight: 700; }
+.faixa .label { text-transform: uppercase; }
+.faixa-entrar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.faixa .home-points span { display: inline-flex; align-items: center; gap: 5px; }
+.faixa .home-points svg { width: 14px; height: 14px; }
 .faixa .input { color: var(--fg); border-color: var(--line); width: 100%; min-width: 0; }
 .faixa .input::placeholder { color: var(--muted); opacity: 1; }
 .faixa .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.faixa #codigo { text-transform: uppercase; letter-spacing: .14em; }
+.faixa #codigo { text-transform: uppercase; letter-spacing: .22em; text-align: center; font-weight: 700; }
 .faixa .or { color: var(--muted); text-align: center; font-size: 13px; }
 .faixa .btn {
   display: flex;
