@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palpite em Faixa | Go Wavvy</title>
+  <link rel="stylesheet" href="../../game-theme.css">
+  <link rel="stylesheet" href="../../components.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <a class="wavvy-brand" href="../../" target="_top"><img src="../../logo.png" alt="">Go Wavvy</a>
+  <main class="app faixa">
+    <header>
+      <p class="game-ribbon">Go Wavvy / Palpites</p>
+      <h1>Palpite <em>em Faixa</em></h1>
+    </header>
+    <section id="inicio" class="layout">
+      <div class="rules">
+        <h2>Como jogar</h2>
+        <p>Escolha um mínimo e um máximo para cada pergunta. Se a resposta cair na sua faixa, você concorre ao ponto da rodada.</p>
+        <p>A faixa mais estreita que contém a resposta ganha. Empates dão um ponto a cada vencedor. Joguem cinco rodadas com 2 a 8 pessoas.</p>
+      </div>
+      <form id="entrada" class="rules">
+        <h2>Entre na roda</h2>
+        <label for="nome">Seu nome</label>
+        <input id="nome" class="input" maxlength="24" autocomplete="nickname" required>
+        <button id="criar" class="btn go" type="button">Criar sala</button>
+        <label for="codigo">Código da sala</label>
+        <input id="codigo" class="input" maxlength="6" autocapitalize="characters" autocomplete="off" required>
+        <button class="btn ghost" type="submit">Entrar na sala</button>
+      </form>
+    </section>
+    <section id="partida" class="rules" hidden>
+      <div class="barra">
+        <strong>Sala <span id="sala" class="pill code"></span></strong>
+        <button id="sair" class="btn ghost" type="button">Sair</button>
+      </div>
+      <h2 id="fase"></h2>
+      <p id="pergunta"></p>
+      <form id="faixa" hidden>
+        <div class="intervalo">
+          <label>Mínimo <input id="minimo" class="input" type="number" min="0" max="10000" step="1" required></label>
+          <label>Máximo <input id="maximo" class="input" type="number" min="0" max="10000" step="1" required></label>
+        </div>
+        <button id="enviar" class="btn go" type="submit">Enviar palpite</button>
+      </form>
+      <p id="progresso" class="muted" aria-live="polite"></p>
+      <ul id="placar" aria-label="Placar"></ul>
+      <button id="avancar" class="btn go" type="button" hidden></button>
+    </section>
+    <p id="status" class="sent" role="status" hidden></p>
+  </main>
+</body>
+</html>

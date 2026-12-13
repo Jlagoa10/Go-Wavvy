@@ -1,0 +1,18 @@
+:root { --accent: #75f0cf; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--fg); }
+[hidden] { display: none !important; }
+.faixa { max-width: 880px; margin: auto; display: grid; }
+.faixa h1, .faixa h2 { margin: 0; }
+.faixa h1 { font-size: clamp(2.35rem, 7vw, 4rem); }
+.faixa p { overflow-wrap: anywhere; }
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.faixa form, #partida { display: grid; gap: 12px; }
+.faixa .input { display: block; color: var(--fg); width: 100%; min-width: 0; }
+.faixa .btn { padding: 0 16px; cursor: pointer; }
+.faixa .btn:disabled { cursor: default; }
+.faixa .barra, .intervalo { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.intervalo > label { min-width: 0; flex: 1; }
+#placar { padding: 0; margin: 0; display: grid; gap: 6px; list-style: none; }
+#placar li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .layout { grid-template-columns: minmax(0, 1fr); } }
