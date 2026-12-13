@@ -1,4 +1,27 @@
 .ui-icon{display:inline-block;width:20px;height:20px;flex:0 0 auto;vertical-align:middle;pointer-events:none}
+
+@media (max-width: 700px) {
+  #player[data-game="palpite-em-faixa"] .player-head {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+    gap: 4px !important;
+    padding: 6px 8px !important;
+  }
+  #player[data-game="palpite-em-faixa"] .player-head > * { grid-row: 1; }
+  #player[data-game="palpite-em-faixa"] #game-title {
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #player[data-game="palpite-em-faixa"] #fullscreen { grid-column: 3; }
+  #player[data-game="palpite-em-faixa"] #external { grid-column: 4; }
+  #player[data-game="palpite-em-faixa"] .player-head :is(button, a) {
+    font-size: 0 !important;
+    gap: 0;
+    min-width: 44px;
+  }
+  #player[data-game="palpite-em-faixa"] .player-tip { display: none; }
+}
 [data-icon]{display:inline-flex;align-items:center;justify-content:center}
 button,a{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{outline:3px solid #f6d576;outline-offset:4px}

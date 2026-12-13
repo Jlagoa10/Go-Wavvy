@@ -58,3 +58,21 @@ body { margin: 0; color: var(--fg); }
 #placar { padding: 0; margin: 0; display: grid; gap: 6px; list-style: none; }
 #placar li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
 #status { position: sticky; bottom: 12px; margin: 0; color: var(--fg); }
+
+@media (max-width: 700px) {
+  .faixa.app { padding: 12px 16px 24px; }
+  .faixa.app:has(.wavvy-home:not([hidden])) { padding-top: 10px; }
+  .faixa .wavvy-home { flex-direction: column; }
+  .faixa .wavvy-home > * { min-width: 0; }
+  .faixa .wavvy-home > .wavvy-join { align-self: stretch; gap: 12px; padding: 16px; }
+  .faixa .game-ribbon { margin: 0 0 10px; max-width: 100%; }
+  .faixa .block > .label { display: none; }
+  .faixa .block > .muted, .faixa-meta { margin-block: 8px 0; }
+  .faixa .join-title > span { display: none; }
+  .faixa .join-title h2 { margin: 0 0 4px; }
+  .faixa .input { min-height: 48px; padding: 10px 12px; }
+  .faixa .btn { min-height: 48px; }
+  .faixa #codigo { letter-spacing: .12em; }
+  #partida .barra, .intervalo { min-width: 0; }
+  #pergunta { padding: 14px; font-size: 16px; }
+}
