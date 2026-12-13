@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="../../game-theme.css">
   <link rel="stylesheet" href="../../components.css">
   <link rel="stylesheet" href="style.css">
+  <script src="../../icons.js" defer></script>
+  <script src="../../components.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
   <script src="config.js" defer></script>
   <script src="game.js" defer></script>
@@ -14,24 +16,34 @@
 <body>
   <a class="wavvy-brand" href="../../" target="_top"><img src="../../logo.png" alt="">Go Wavvy</a>
   <main class="app faixa">
-    <header>
-      <p class="game-ribbon">Go Wavvy / Palpites</p>
-      <h1>Palpite <em>em Faixa</em></h1>
-    </header>
-    <section id="inicio" class="layout">
+    <section id="inicio" class="wavvy-home">
+      <header class="block">
+        <p class="game-ribbon">Go Wavvy / Desafio de palpites</p>
+        <h1>Palpite <em>em Faixa</em></h1>
+        <p class="muted">Até onde vai sua confiança no palpite?</p>
+        <p class="faixa-meta"><span><i data-icon="users"></i> 2 a 8 jogadores</span><span><i data-icon="clock"></i> 5 rodadas</span></p>
+      </header>
       <div class="rules">
         <h2>Como jogar</h2>
-        <p>Escolha um mínimo e um máximo para cada pergunta. Se a resposta cair na sua faixa, você concorre ao ponto da rodada.</p>
-        <p>A faixa mais estreita que contém a resposta ganha. Empates dão um ponto a cada vencedor. Joguem cinco rodadas com 2 a 8 pessoas.</p>
+        <ol>
+          <li>Escolha um mínimo e um máximo para a resposta.</li>
+          <li>A faixa mais estreita que inclui a resposta vale um ponto.</li>
+          <li>Se houver empate, cada vencedor ganha um ponto.</li>
+        </ol>
       </div>
-      <form id="entrada" class="rules">
-        <h2>Entre na roda</h2>
-        <label for="nome">Seu nome</label>
-        <input id="nome" class="input" maxlength="24" autocomplete="nickname" required>
-        <button id="criar" class="btn go" type="button">Criar sala</button>
-        <label for="codigo">Código da sala</label>
-        <input id="codigo" class="input" maxlength="6" autocapitalize="characters" autocomplete="off" required>
-        <button class="btn ghost" type="submit">Entrar na sala</button>
+      <form id="entrada" class="wavvy-join">
+        <div class="join-title"><span>PRONTO PARA JOGAR?</span><h2>Entre na roda</h2></div>
+        <div class="field">
+          <label for="nome">Seu nome</label>
+          <input id="nome" class="input" placeholder="Como te chamam?" maxlength="24" autocomplete="nickname" required>
+        </div>
+        <button id="criar" class="btn go" type="button"><span data-icon="users"></span> Criar sala</button>
+        <div class="or">ou entre com um código</div>
+        <div class="field">
+          <label for="codigo">Código da sala</label>
+          <input id="codigo" class="input" placeholder="ABC234" maxlength="6" autocapitalize="characters" autocomplete="off" required>
+        </div>
+        <button class="btn ghost" type="submit">Entrar na sala <span data-icon="arrow-up-right"></span></button>
       </form>
     </section>
     <section id="partida" class="rules" hidden>
@@ -40,7 +52,7 @@
         <button id="sair" class="btn ghost" type="button">Sair</button>
       </div>
       <h2 id="fase"></h2>
-      <p id="pergunta"></p>
+      <p id="pergunta" class="qcard"></p>
       <form id="faixa" hidden>
         <div class="intervalo">
           <label>Mínimo <input id="minimo" class="input" type="number" min="0" max="10000" step="1" required></label>
