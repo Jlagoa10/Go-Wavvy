@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const cfg = window.FAIXA_CFG;
 const client = cfg && window.supabase?.createClient(cfg.url, cfg.key);
 const jogadorId = crypto.randomUUID();
-let canal, estado, anfitriao, baralho, palpites, espera, ocupado = false;
+let canal, estado, anfitriao, baralho, palpites, desafios, espera, ocupado = false;
 
 function mensagem(texto = "") {
   $("status").textContent = texto;
@@ -32,7 +32,7 @@ function publicar() {
   renderizar();
 }
 
-function receber({ tipo, id, nome, rodada, minimo, maximo, estado: recebido }) {
+function receber({ tipo, id, nome, rodada, minimo, maximo, alvo, estado: recebido }) {
   if (!anfitriao) {
     if (tipo === "encerrar" && estado?.host === id) {
       desconectar("O anfitrião encerrou a sala.");
@@ -59,6 +59,7 @@ function receber({ tipo, id, nome, rodada, minimo, maximo, estado: recebido }) {
     publicar();
   }
   if (tipo === "palpite") registrar(id, rodada, minimo, maximo);
+  if (tipo === "desafio") registrarDesafio(id, rodada, alvo);
 }
 
 function registrar(id, rodada, minimo, maximo) {
@@ -66,7 +67,7 @@ function registrar(id, rodada, minimo, maximo) {
     || !estado.jogadores.some((p) => p.id === id) || !faixaValida(minimo, maximo)) return;
   palpites.set(id, { minimo, maximo });
   estado.enviaram.push(id);
-  if (palpites.size === estado.jogadores.length) revelar();
+  if (palpites.size === estado.jogadores.length) abrirDesafios();
   else publicar();
 }
 
@@ -81,13 +82,37 @@ function vencedoresDaRodada(palpites, resposta) {
   return certos.filter(([, f]) => f.maximo - f.minimo === menor).map(([id]) => id);
 }
 
+function abrirDesafios() {
+  if (!palpites.size) return revelar();
+  estado.fase = "desafio";
+  estado.faixas = Object.fromEntries(palpites);
+  publicar();
+}
+
+function registrarDesafio(id, rodada, alvo) {
+  if (estado.fase !== "desafio" || rodada !== estado.rodada || desafios.has(id)
+    || !estado.jogadores.some((p) => p.id === id)
+    || (alvo !== null && (alvo === id || !palpites.has(alvo)))) return;
+  desafios.set(id, alvo);
+  estado.decidiram.push(id);
+  if (desafios.size === estado.jogadores.length) revelar();
+  else publicar();
+}
+
 function revelar() {
   const resposta = baralho[estado.rodada - 1][1];
   const vencedores = vencedoresDaRodada(palpites, resposta);
-  for (const jogador of estado.jogadores) {
-    if (vencedores.includes(jogador.id)) jogador.pontos++;
+  const pontosDesafio = new Map();
+  for (const [autor, alvo] of desafios) {
+    if (!alvo) continue;
+    const faixa = palpites.get(alvo);
+    const ganhou = faixa.minimo <= resposta && resposta <= faixa.maximo ? alvo : autor;
+    pontosDesafio.set(ganhou, (pontosDesafio.get(ganhou) || 0) + 1);
   }
-  estado.resultado = { resposta, vencedores, faixas: Object.fromEntries(palpites) };
+  for (const jogador of estado.jogadores) {
+    jogador.pontos += Number(vencedores.includes(jogador.id)) + (pontosDesafio.get(jogador.id) || 0);
+  }
+  estado.resultado = { resposta, vencedores, faixas: Object.fromEntries(palpites), pontosDesafio: Object.fromEntries(pontosDesafio) };
   estado.fase = "resultado";
   publicar();
 }
@@ -99,6 +124,9 @@ function avancar() {
       baralho = embaralhar(perguntas);
       break;
     case "palpite":
+      abrirDesafios();
+      return;
+    case "desafio":
       revelar();
       return;
     case "resultado":
@@ -115,8 +143,11 @@ function avancar() {
   estado.pergunta = baralho[estado.rodada - 1][0];
   estado.fase = "palpite";
   estado.enviaram = [];
+  estado.decidiram = [];
+  estado.faixas = null;
   estado.resultado = null;
   palpites = new Map();
+  desafios = new Map();
   publicar();
 }
 
@@ -142,7 +173,7 @@ function conectar(criar) {
   anfitriao = criar;
   if (criar) estado = { host: jogadorId, codigo, fase: "lobby", rodada: 0, versao: 0, jogadores: [{ id: jogadorId, nome, pontos: 0 }], enviaram: [] };
   mensagem("Conectando à sala…");
-  const conexao = client.channel("palpite-em-faixa-" + codigo, { config: { broadcast: { ack: true } } });
+  const conexao = client.channel("palpite-em-faixa-v2-" + codigo, { config: { broadcast: { ack: true } } });
   canal = conexao;
   espera = setTimeout(() => desconectar("Sala indisponível. Confira o código ou tente novamente."), 9000);
   conexao.on("broadcast", { event: "partida" }, ({ payload }) => {
@@ -185,14 +216,26 @@ function renderizar() {
   const { codigo, fase, rodada, pergunta, jogadores, enviaram, resultado } = estado;
   $("sala").textContent = codigo;
   $("fase").textContent = fase === "lobby" ? "Sala de espera" : fase === "fim" ? "Placar final" : `Rodada ${rodada} de ${totalRodadas}`;
-  $("pergunta").textContent = fase === "palpite" || fase === "resultado" ? pergunta : "";
+  $("pergunta").textContent = ["palpite", "desafio", "resultado"].includes(fase) ? pergunta : "";
   $("faixa").hidden = fase !== "palpite" || enviaram.includes(jogadorId);
+  $("desafio").hidden = fase !== "desafio" || estado.decidiram.includes(jogadorId);
+  if (!$("desafio").hidden) {
+    const anterior = $("alvo").value;
+    const opcoes = jogadores.filter(({ id }) => id !== jogadorId && Object.hasOwn(estado.faixas, id));
+    $("alvo").replaceChildren(new Option("Selecione uma faixa", ""), ...opcoes.map(({ id, nome }) => {
+      const faixa = estado.faixas[id];
+      return new Option(`${nome} · ${faixa.minimo}–${faixa.maximo}`, id);
+    }));
+    if (opcoes.some(({ id }) => id === anterior)) $("alvo").value = anterior;
+    $("contestar").disabled = !opcoes.length;
+  }
   if (rodadaNaTela !== rodada) {
     rodadaNaTela = rodada;
     $("faixa").reset();
   }
   $("progresso").textContent = fase === "lobby" ? `${jogadores.length} de 8 jogadores`
     : fase === "palpite" ? `${enviaram.length}/${jogadores.length} palpites enviados`
+    : fase === "desafio" ? `${estado.decidiram.length}/${jogadores.length} decidiram. Conteste uma faixa ou passe.`
     : fase === "resultado" ? `Resposta: ${resultado.resposta}. ${resultado.vencedores.length ? "Faixas vencedoras marcadas no placar." : "Nenhuma faixa acertou."}`
     : "";
   const lista = fase === "fim" ? [...jogadores].sort((a, b) => b.pontos - a.pontos) : jogadores;
@@ -200,12 +243,14 @@ function renderizar() {
     const item = document.createElement("li");
     const faixa = fase === "resultado" ? resultado.faixas[id] : null;
     const venceu = fase === "resultado" && resultado.vencedores.includes(id);
-    item.textContent = `${nome}${id === jogadorId ? " (você)" : ""} · ${pontos} pt${faixa ? ` · ${faixa.minimo}–${faixa.maximo}` : ""}${venceu ? " ✓ +1" : ""}`;
+    const bonus = fase === "resultado" ? resultado.pontosDesafio[id] : 0;
+    item.textContent = `${nome}${id === jogadorId ? " (você)" : ""} · ${pontos} pt${faixa ? ` · ${faixa.minimo}–${faixa.maximo}` : ""}${venceu ? " · +1 pela faixa" : ""}${bonus ? ` · +${bonus} por contestação` : ""}`;
     return item;
   }));
   $("avancar").hidden = !anfitriao || fase === "fim";
   $("avancar").disabled = fase === "lobby" && jogadores.length < 2;
   $("avancar").textContent = fase === "lobby" ? "Começar partida" : fase === "palpite" ? "Encerrar palpites"
+    : fase === "desafio" ? "Revelar resposta"
     : rodada === totalRodadas ? "Ver placar final" : "Próxima rodada";
 }
 
@@ -217,6 +262,25 @@ $("sair").onclick = async () => {
   await enviar(anfitriao ? "encerrar" : "sair", { id: jogadorId });
   if (canal === anterior) desconectar();
 };
+
+async function decidirDesafio(alvo) {
+  if (!estado || estado.fase !== "desafio" || ocupado || estado.decidiram.includes(jogadorId)) return;
+  mensagem();
+  const dados = { id: jogadorId, rodada: estado.rodada, alvo };
+  if (anfitriao) return registrarDesafio(dados.id, dados.rodada, dados.alvo);
+  ocupado = true;
+  try {
+    if (await enviar("desafio", dados) !== "ok") mensagem("O envio falhou. Tente novamente.");
+  } finally {
+    ocupado = false;
+  }
+}
+
+$("desafio").onsubmit = (evento) => {
+  evento.preventDefault();
+  if ($("alvo").value) decidirDesafio($("alvo").value);
+};
+$("passar").onclick = () => decidirDesafio(null);
 $("faixa").onsubmit = async (evento) => {
   evento.preventDefault();
   if (!estado || ocupado || estado.enviaram.includes(jogadorId)) return;

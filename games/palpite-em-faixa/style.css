@@ -47,7 +47,7 @@ body { margin: 0; color: var(--fg); }
 .faixa .btn.ghost { border-color: var(--line); }
 .faixa .btn:disabled { cursor: default; }
 
-#partida, #faixa { display: grid; gap: 14px; }
+#partida, #faixa, #desafio { display: grid; gap: 14px; }
 #partida .barra, .intervalo { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 #partida .barra .btn { min-height: 44px; }
 #pergunta { margin: 0; padding: 18px; background: #160f25; border: 1px solid var(--line); font-size: 18px; }
